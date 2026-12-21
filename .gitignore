@@ -1,0 +1,10 @@
+.DS_Store
+.vscode/
+.idea/
+*.xcworkspace/
+*.xcodeproj/
+GameplayDemo/Binaries/
+GameplayDemo/DerivedDataCache/
+GameplayDemo/Intermediate/
+GameplayDemo/Saved/
+GameplayDemo/Build/*/FileOpenOrder/
