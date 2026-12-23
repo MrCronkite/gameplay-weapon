@@ -3,6 +3,7 @@
 
 
 #include "GameplayDemoPlayerController.h"
+#include "DemoHudWidget.h"
 #include "EnhancedInputSubsystems.h"
 #include "Engine/LocalPlayer.h"
 #include "InputMappingContext.h"
@@ -13,6 +14,13 @@
 void AGameplayDemoPlayerController::BeginPlay()
 {
 	Super::BeginPlay();
+	if (IsLocalPlayerController())
+	{
+		if (UDemoHudWidget* DemoHud = CreateWidget<UDemoHudWidget>(this, UDemoHudWidget::StaticClass()))
+		{
+			DemoHud->AddToPlayerScreen();
+		}
+	}
 
 	// only spawn touch controls on local player controllers
 	if (IsLocalPlayerController() && ShouldUseTouchControls())

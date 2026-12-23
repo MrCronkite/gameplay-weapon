@@ -30,6 +30,18 @@ public:
     UFUNCTION(BlueprintCallable, Category = "Weapon")
     void Reload();
 
+    // Патроны вне магазина.
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Weapon|Ammo")
+    int32 ReserveAmmo = 60;
+
+    /** Maximum distance of a shot in centimetres. */
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Weapon|Shot", meta = (ClampMin = "0.0"))
+    float ShotRange = 10000.0f;
+
+    /** Damage applied to the actor hit by a shot. */
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Weapon|Shot", meta = (ClampMin = "0.0"))
+    float ShotDamage = 25.0f;
+
 protected:
 	// Called when the game starts or when spawned
 	virtual void BeginPlay() override;
