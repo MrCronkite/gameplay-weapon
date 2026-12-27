@@ -2,7 +2,6 @@
 
 
 #include "DemoWeapon.h"
-#include "DrawDebugHelpers.h"
 #include "GameFramework/PlayerController.h"
 #include "Kismet/GameplayStatics.h"
 
@@ -50,7 +49,7 @@ bool ADemoWeapon::Fire()
         Params.AddIgnoredActor(this);
         Params.AddIgnoredActor(Controller->GetPawn());
         const bool bHit = GetWorld()->LineTraceSingleByChannel(Hit, ViewLocation, End, ECC_Visibility, Params);
-        DrawDebugLine(GetWorld(), ViewLocation, bHit ? Hit.ImpactPoint : End, FColor::Red, false, 0.3f, 0, 1.5f);
+        LastShotEnd = bHit ? Hit.ImpactPoint : End;
         if (bHit)
         {
             UGameplayStatics::ApplyPointDamage(Hit.GetActor(), ShotDamage, ViewRotation.Vector(), Hit,

@@ -17,6 +17,11 @@ void UDemoHudWidget::NativeOnInitialized()
 	UTextBlock* Crosshair = WidgetTree->ConstructWidget<UTextBlock>(UTextBlock::StaticClass());
 	Crosshair->SetText(FText::FromString(TEXT("+")));
 	Crosshair->SetColorAndOpacity(FSlateColor(FLinearColor::White));
+	FSlateFontInfo CrosshairFont = Crosshair->GetFont();
+	CrosshairFont.Size = 24;
+	CrosshairFont.OutlineSettings.OutlineSize = 1;
+	CrosshairFont.OutlineSettings.OutlineColor = FLinearColor::Black;
+	Crosshair->SetFont(CrosshairFont);
 	UCanvasPanelSlot* CrosshairSlot = Canvas->AddChildToCanvas(Crosshair);
 	CrosshairSlot->SetAnchors(FAnchors(0.5f, 0.5f));
 	CrosshairSlot->SetAlignment(FVector2D(0.5f, 0.5f));

@@ -42,6 +42,10 @@ public:
     UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Weapon|Shot", meta = (ClampMin = "0.0"))
     float ShotDamage = 25.0f;
 
+    // Точка, в которую направлен последний успешный выстрел.
+    UPROPERTY(VisibleInstanceOnly, BlueprintReadOnly, Category = "Weapon|Shot")
+    FVector LastShotEnd = FVector::ZeroVector;
+
 protected:
 	// Called when the game starts or when spawned
 	virtual void BeginPlay() override;

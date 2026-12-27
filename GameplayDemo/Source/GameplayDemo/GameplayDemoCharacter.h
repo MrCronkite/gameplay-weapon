@@ -55,6 +55,10 @@ public:
 	/** Constructor */
 	AGameplayDemoCharacter();	
 
+	/** Whether the character currently holds a weapon, used by animation Blueprints. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Weapon")
+	bool bHasWeapon = true;
+
 protected:
 
 	/** Initialize input action bindings */
