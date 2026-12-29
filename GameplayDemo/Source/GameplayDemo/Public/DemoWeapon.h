@@ -46,7 +46,24 @@ public:
     UPROPERTY(VisibleInstanceOnly, BlueprintReadOnly, Category = "Weapon|Shot")
     FVector LastShotEnd = FVector::ZeroVector;
 
+    /** Blueprint of the physical casing spawned on each successful shot. */
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Weapon|Casing")
+    TSubclassOf<AActor> CasingClass;
+
+    /** Socket on the weapon mesh; its X axis points in the ejection direction. */
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Weapon|Casing")
+    FName CasingSocketName = TEXT("EjectSocket");
+
+    /** Initial velocity in centimetres per second. */
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Weapon|Casing", meta = (ClampMin = "0.0"))
+    float CasingEjectionSpeed = 200.0f;
+
+    /** Time before the casing is removed, in seconds. */
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Weapon|Casing", meta = (ClampMin = "0.1"))
+    float CasingLifetime = 10.0f;
+
 protected:
+	void SpawnCasing();
 	// Called when the game starts or when spawned
 	virtual void BeginPlay() override;
 

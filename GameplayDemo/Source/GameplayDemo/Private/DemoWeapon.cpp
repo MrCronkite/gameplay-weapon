@@ -2,6 +2,8 @@
 
 
 #include "DemoWeapon.h"
+#include "Components/StaticMeshComponent.h"
+#include "GameFramework/Character.h"
 #include "GameFramework/PlayerController.h"
 #include "Kismet/GameplayStatics.h"
 
@@ -38,6 +40,8 @@ bool ADemoWeapon::Fire()
 
     --CurrentAmmo;
 
+    SpawnCasing();
+
     if (APlayerController* Controller = UGameplayStatics::GetPlayerController(this, 0))
     {
         FVector ViewLocation;
@@ -59,6 +63,49 @@ bool ADemoWeapon::Fire()
 
     UE_LOG(LogTemp, Log, TEXT("Shot fired. Ammo remaining: %d"), CurrentAmmo);
     return true;
+}
+
+void ADemoWeapon::SpawnCasing()
+{
+    if (!CasingClass || !GetWorld())
+    {
+        return;
+    }
+
+    ACharacter* Character = UGameplayStatics::GetPlayerCharacter(this, 0);
+    if (!IsValid(Character))
+    {
+        return;
+    }
+
+    TInlineComponentArray<UStaticMeshComponent*> Meshes(Character);
+    for (UStaticMeshComponent* Mesh : Meshes)
+    {
+        if (!IsValid(Mesh) || !Mesh->DoesSocketExist(CasingSocketName))
+        {
+            continue;
+        }
+
+        const FTransform SocketTransform = Mesh->GetSocketTransform(CasingSocketName, RTS_World);
+        FActorSpawnParameters SpawnParameters;
+        SpawnParameters.Owner = Character;
+        SpawnParameters.Instigator = Character;
+        SpawnParameters.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+        AActor* Casing = GetWorld()->SpawnActor<AActor>(CasingClass, SocketTransform, SpawnParameters);
+        if (IsValid(Casing))
+        {
+            Casing->SetLifeSpan(FMath::Max(CasingLifetime, 0.1f));
+            if (UPrimitiveComponent* Root = Cast<UPrimitiveComponent>(Casing->GetRootComponent()))
+            {
+                if (Root->IsSimulatingPhysics())
+                {
+                    Root->AddImpulse(SocketTransform.GetRotation().GetForwardVector() * CasingEjectionSpeed, NAME_None, true);
+                }
+            }
+        }
+        return;
+    }
+    UE_LOG(LogTemp, Warning, TEXT("Casing socket '%s' was not found on the character's static meshes."), *CasingSocketName.ToString());
 }
 
 void ADemoWeapon::Reload()
