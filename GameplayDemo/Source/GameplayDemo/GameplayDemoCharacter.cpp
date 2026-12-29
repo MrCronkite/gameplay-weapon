@@ -2,12 +2,16 @@
 // Use of this file is governed by the Unreal Engine End User License Agreement in LICENSE.txt (https://www.unrealengine.com/eula), unless a custom license from Epic governs your use.
 
 #include "GameplayDemoCharacter.h"
+#include "DemoWeapon.h"
+#include "EngineUtils.h"
 #include "Engine/LocalPlayer.h"
 #include "Camera/CameraComponent.h"
 #include "Components/CapsuleComponent.h"
+#include "Components/StaticMeshComponent.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/SpringArmComponent.h"
 #include "GameFramework/Controller.h"
+#include "GameFramework/PlayerController.h"
 #include "EnhancedInputComponent.h"
 #include "EnhancedInputSubsystems.h"
 #include "InputActionValue.h"
@@ -49,6 +53,101 @@ AGameplayDemoCharacter::AGameplayDemoCharacter()
 
 	// Note: The skeletal mesh and anim blueprint references on the Mesh component (inherited from Character) 
 	// are set in the derived blueprint asset named ThirdPersonCharacter (to avoid direct content references in C++)
+}
+
+AActor* AGameplayDemoCharacter::FindNearestDroppedWeapon(TSubclassOf<AActor> WeaponClass) const
+{
+	if (!WeaponClass || !GetWorld() || WeaponPickupRange <= 0.0f)
+	{
+		return nullptr;
+	}
+
+	AActor* NearestWeapon = nullptr;
+	float NearestDistanceSquared = FMath::Square(WeaponPickupRange);
+	for (TActorIterator<AActor> It(GetWorld(), WeaponClass); It; ++It)
+	{
+		AActor* Candidate = *It;
+		if (!IsValid(Candidate) || Candidate == this)
+		{
+			continue;
+		}
+		const float DistanceSquared = FVector::DistSquared(GetActorLocation(), Candidate->GetActorLocation());
+		if (DistanceSquared < NearestDistanceSquared)
+		{
+			NearestDistanceSquared = DistanceSquared;
+			NearestWeapon = Candidate;
+		}
+	}
+	return NearestWeapon;
+}
+
+namespace
+{
+	ADemoWeapon* FindWeaponLogic(UWorld* World)
+	{
+		if (World)
+		{
+			for (TActorIterator<ADemoWeapon> It(World); It; ++It)
+			{
+				if (IsValid(*It))
+				{
+					return *It;
+				}
+			}
+		}
+		return nullptr;
+	}
+}
+
+bool AGameplayDemoCharacter::DropWeapon(UStaticMeshComponent* WeaponMesh, TSubclassOf<AActor> DroppedWeaponClass)
+{
+	if (!bHasWeapon || !IsValid(WeaponMesh) || !DroppedWeaponClass || !GetWorld())
+	{
+		return false;
+	}
+
+	APlayerController* PlayerController = Cast<APlayerController>(GetController());
+	ADemoWeapon* WeaponLogic = FindWeaponLogic(GetWorld());
+	if (!PlayerController || !WeaponLogic)
+	{
+		UE_LOG(LogGameplayDemo, Warning, TEXT("Cannot drop weapon: player controller or DemoWeapon actor is missing."));
+		return false;
+	}
+
+	FActorSpawnParameters SpawnParameters;
+	SpawnParameters.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+	const FVector SpawnLocation = GetActorTransform().TransformPosition(WeaponDropOffset);
+	AActor* DroppedWeapon = GetWorld()->SpawnActor<AActor>(DroppedWeaponClass, SpawnLocation, GetActorRotation(), SpawnParameters);
+	if (!IsValid(DroppedWeapon))
+	{
+		return false;
+	}
+
+	WeaponLogic->DisableInput(PlayerController);
+	WeaponMesh->SetVisibility(false, true);
+	bHasWeapon = false;
+	return true;
+}
+
+bool AGameplayDemoCharacter::PickupWeapon(UStaticMeshComponent* WeaponMesh, TSubclassOf<AActor> DroppedWeaponClass)
+{
+	if (bHasWeapon || !IsValid(WeaponMesh) || !GetWorld())
+	{
+		return false;
+	}
+
+	APlayerController* PlayerController = Cast<APlayerController>(GetController());
+	ADemoWeapon* WeaponLogic = FindWeaponLogic(GetWorld());
+	AActor* DroppedWeapon = FindNearestDroppedWeapon(DroppedWeaponClass);
+	if (!PlayerController || !WeaponLogic || !IsValid(DroppedWeapon) || !DroppedWeapon->Destroy())
+	{
+		return false;
+	}
+
+	WeaponMesh->SetVisibility(true, true);
+	bHasWeapon = true;
+	WeaponLogic->EnableInput(PlayerController);
+	return true;
 }
 
 void AGameplayDemoCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent)

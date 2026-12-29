@@ -11,6 +11,7 @@
 class USpringArmComponent;
 class UCameraComponent;
 class UInputAction;
+class UStaticMeshComponent;
 struct FInputActionValue;
 
 DECLARE_LOG_CATEGORY_EXTERN(LogTemplateCharacter, Log, All);
@@ -58,6 +59,26 @@ public:
 	/** Whether the character currently holds a weapon, used by animation Blueprints. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Weapon")
 	bool bHasWeapon = true;
+
+	/** Maximum pickup distance in centimetres. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Weapon|Pickup", meta = (ClampMin = "0.0"))
+	float WeaponPickupRange = 200.0f;
+
+	/** Finds the nearest actor of the requested weapon class within pickup range. Returns null when none is found. */
+	UFUNCTION(BlueprintCallable, Category = "Weapon|Pickup")
+	AActor* FindNearestDroppedWeapon(TSubclassOf<AActor> WeaponClass) const;
+
+	/** Location where a dropped weapon appears, relative to the character. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Weapon|Pickup")
+	FVector WeaponDropOffset = FVector(100.0f, 0.0f, 50.0f);
+
+	/** Drops the equipped weapon and disables input on its gameplay actor. */
+	UFUNCTION(BlueprintCallable, Category = "Weapon|Pickup")
+	bool DropWeapon(UStaticMeshComponent* WeaponMesh, TSubclassOf<AActor> DroppedWeaponClass);
+
+	/** Picks up the closest dropped weapon and restores the equipped weapon. */
+	UFUNCTION(BlueprintCallable, Category = "Weapon|Pickup")
+	bool PickupWeapon(UStaticMeshComponent* WeaponMesh, TSubclassOf<AActor> DroppedWeaponClass);
 
 protected:
 
