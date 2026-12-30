@@ -6,6 +6,8 @@
 #include "GameFramework/Actor.h"
 #include "DemoWeapon.generated.h"
 
+class ADemoProjectile;
+
 UCLASS()
 class GAMEPLAYDEMO_API ADemoWeapon : public AActor
 {
@@ -41,6 +43,10 @@ public:
     /** Damage applied to the actor hit by a shot. */
     UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Weapon|Shot", meta = (ClampMin = "0.0"))
     float ShotDamage = 25.0f;
+
+    /** Projectile to spawn from the weapon's Muzzle socket. */
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Weapon|Shot")
+    TSubclassOf<ADemoProjectile> ProjectileClass;
 
     // Точка, в которую направлен последний успешный выстрел.
     UPROPERTY(VisibleInstanceOnly, BlueprintReadOnly, Category = "Weapon|Shot")

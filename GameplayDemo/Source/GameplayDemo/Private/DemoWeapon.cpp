@@ -2,6 +2,7 @@
 
 
 #include "DemoWeapon.h"
+#include "DemoProjectile.h"
 #include "Components/StaticMeshComponent.h"
 #include "GameFramework/Character.h"
 #include "GameFramework/PlayerController.h"
@@ -38,28 +39,59 @@ bool ADemoWeapon::Fire()
         return false;
     }
 
-    --CurrentAmmo;
-
-    SpawnCasing();
-
-    if (APlayerController* Controller = UGameplayStatics::GetPlayerController(this, 0))
+    APlayerController* Controller = UGameplayStatics::GetPlayerController(this, 0);
+    ACharacter* Character = Controller ? Cast<ACharacter>(Controller->GetPawn()) : nullptr;
+    if (!ProjectileClass || !IsValid(Character) || !GetWorld())
     {
-        FVector ViewLocation;
-        FRotator ViewRotation;
-        Controller->GetPlayerViewPoint(ViewLocation, ViewRotation);
-        const FVector End = ViewLocation + ViewRotation.Vector() * ShotRange;
-        FHitResult Hit;
-        FCollisionQueryParams Params;
-        Params.AddIgnoredActor(this);
-        Params.AddIgnoredActor(Controller->GetPawn());
-        const bool bHit = GetWorld()->LineTraceSingleByChannel(Hit, ViewLocation, End, ECC_Visibility, Params);
-        LastShotEnd = bHit ? Hit.ImpactPoint : End;
-        if (bHit)
+        UE_LOG(LogTemp, Warning, TEXT("Cannot fire: projectile class or player character is missing."));
+        return false;
+    }
+
+    UStaticMeshComponent* WeaponMesh = nullptr;
+    TInlineComponentArray<UStaticMeshComponent*> Meshes(Character);
+    for (UStaticMeshComponent* Mesh : Meshes)
+    {
+        if (IsValid(Mesh) && Mesh->DoesSocketExist(TEXT("Muzzle")))
         {
-            UGameplayStatics::ApplyPointDamage(Hit.GetActor(), ShotDamage, ViewRotation.Vector(), Hit,
-                Controller, this, nullptr);
+            WeaponMesh = Mesh;
+            break;
         }
     }
+    if (!WeaponMesh)
+    {
+        UE_LOG(LogTemp, Warning, TEXT("Cannot fire: Muzzle socket not found on the character's weapon."));
+        return false;
+    }
+
+    FVector ViewLocation;
+    FRotator ViewRotation;
+    Controller->GetPlayerViewPoint(ViewLocation, ViewRotation);
+    const FVector End = ViewLocation + ViewRotation.Vector() * ShotRange;
+    FHitResult Hit;
+    FCollisionQueryParams Params;
+    Params.AddIgnoredActor(this);
+    Params.AddIgnoredActor(Character);
+    const bool bHit = GetWorld()->LineTraceSingleByChannel(Hit, ViewLocation, End, ECC_Visibility, Params);
+    const FVector AimPoint = bHit ? Hit.ImpactPoint : End;
+    const FVector MuzzleLocation = WeaponMesh->GetSocketLocation(TEXT("Muzzle"));
+    const FVector Direction = (AimPoint - MuzzleLocation).GetSafeNormal();
+    if (Direction.IsNearlyZero())
+    {
+        return false;
+    }
+
+    const FTransform SpawnTransform(Direction.Rotation(), MuzzleLocation);
+    ADemoProjectile* Projectile = GetWorld()->SpawnActorDeferred<ADemoProjectile>(ProjectileClass,
+        SpawnTransform, this, Character, ESpawnActorCollisionHandlingMethod::AlwaysSpawn);
+    if (!Projectile)
+    {
+        return false;
+    }
+    Projectile->ConfigureShot(ShotDamage, Character);
+    Projectile->FinishSpawning(SpawnTransform);
+    LastShotEnd = AimPoint;
+    --CurrentAmmo;
+    SpawnCasing();
 
     UE_LOG(LogTemp, Log, TEXT("Shot fired. Ammo remaining: %d"), CurrentAmmo);
     return true;
